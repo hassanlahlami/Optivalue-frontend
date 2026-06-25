@@ -10,15 +10,24 @@ const filters = [
   { key: "closed", label: "Closed" },
 ];
 
+const markets = [
+  { key: "", label: "All markets" },
+  { key: "h2h", label: "1X2" },
+  { key: "totals_goals", label: "O/U Goals" },
+  { key: "totals_corners", label: "O/U Corners" },
+  { key: "btts", label: "BTTS" },
+];
+
 export default async function BetsPage({
   searchParams,
 }: {
-  searchParams: { status?: string };
+  searchParams: { status?: string; market?: string };
 }) {
   const status =
     searchParams.status === "open" || searchParams.status === "closed"
       ? searchParams.status
       : undefined;
+  const market = searchParams.market ?? "";
 
   let bets: ValueBet[];
   try {
@@ -30,22 +39,51 @@ export default async function BetsPage({
       </div>
     );
   }
+  if (market) bets = bets.filter((b) => b.market === market);
+
+  const withMarket = (extra: Record<string, string>) => {
+    const params = new URLSearchParams();
+    if (searchParams.status) params.set("status", searchParams.status);
+    if (market) params.set("market", market);
+    for (const [k, v] of Object.entries(extra)) {
+      if (v) params.set(k, v);
+      else params.delete(k);
+    }
+    const q = params.toString();
+    return q ? `/bets?${q}` : "/bets";
+  };
 
   return (
     <section>
       <h1 className="text-2xl font-bold">Bet Log</h1>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {filters.map((f) => {
           const active = (searchParams.status ?? "") === f.key;
           return (
             <Link
               key={f.key}
-              href={f.key ? `/bets?status=${f.key}` : "/bets"}
+              href={withMarket({ status: f.key })}
               className={`rounded px-3 py-1 text-sm ${
-                active ? "bg-neutral-900 text-white" : "border bg-white text-neutral-600"
+                active ? "bg-neutral-900 text-white" : "border bg-white dark:bg-neutral-900 text-neutral-600"
               }`}
             >
               {f.label}
+            </Link>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {markets.map((m) => {
+          const active = market === m.key;
+          return (
+            <Link
+              key={m.key}
+              href={withMarket({ market: m.key })}
+              className={`rounded px-3 py-1 text-xs ${
+                active ? "bg-blue-600 text-white" : "border bg-white dark:bg-neutral-900 text-neutral-500"
+              }`}
+            >
+              {m.label}
             </Link>
           );
         })}
@@ -54,9 +92,9 @@ export default async function BetsPage({
       {bets.length === 0 ? (
         <p className="mt-8 text-neutral-500">No bets logged yet.</p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-lg border bg-white">
+        <div className="mt-4 overflow-x-auto rounded-lg border bg-white dark:bg-neutral-900">
           <table className="w-full text-sm">
-            <thead className="bg-neutral-100 text-left text-xs uppercase text-neutral-500">
+            <thead className="bg-neutral-100 dark:bg-neutral-800 text-left text-xs uppercase text-neutral-500">
               <tr>
                 <th className="px-3 py-2">Date</th>
                 <th className="px-3 py-2">Match</th>

@@ -55,6 +55,7 @@ export default async function MatchPage({
         <span>{match.league}</span>
         {fmtKickoff(match.kickoff_utc) && <span>· {fmtKickoff(match.kickoff_utc)}</span>}
         <span>· {match.status}</span>
+        {match.weather && <span>· {match.weather}</span>}
       </div>
 
       <h2 className="mt-8 font-semibold">Flagged selections ({bets.length})</h2>
@@ -75,7 +76,7 @@ export default async function MatchPage({
 
 function SelectionRow({ b }: { b: ValueBet }) {
   return (
-    <article className="rounded-lg border bg-white p-4">
+    <article className="rounded-lg border bg-white dark:bg-neutral-900 p-4">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-medium">
           {b.market} · {b.selection}

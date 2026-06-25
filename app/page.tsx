@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getValueBets } from "@/lib/api";
+import { ModelMarketBar } from "@/components/Charts";
+import { PlacedToggle } from "@/components/PlacedToggle";
 import type { ValueBet } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +42,7 @@ export default async function Page({
       </p>
 
       {bets.length === 0 ? (
-        <div className="mt-8 rounded-lg border bg-white p-8 text-center text-neutral-600">
+        <div className="mt-8 rounded-lg border bg-white dark:bg-neutral-900 p-8 text-center text-neutral-600">
           No value bets today. A quiet day is a correct result, not an error.
         </div>
       ) : (
@@ -56,7 +58,7 @@ export default async function Page({
 
 function BetCard({ b }: { b: ValueBet }) {
   return (
-    <article className="rounded-lg border bg-white p-4">
+    <article className="rounded-lg border bg-white dark:bg-neutral-900 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <Link
           href={`/matches/${b.match_id}`}
@@ -64,14 +66,18 @@ function BetCard({ b }: { b: ValueBet }) {
         >
           {b.home ?? b.match_id} {b.away ? `v ${b.away}` : ""}
         </Link>
-        <span className="rounded bg-green-100 px-2 py-0.5 text-sm font-medium text-green-800">
-          EV {b.ev >= 0 ? "+" : ""}
-          {(b.ev * 100).toFixed(1)}%
-        </span>
+        <div className="flex items-center gap-2">
+          <PlacedToggle betId={b.bet_id} placed={b.placed === 1} />
+          <span className="rounded bg-green-100 px-2 py-0.5 text-sm font-medium text-green-800">
+            EV {b.ev >= 0 ? "+" : ""}
+            {(b.ev * 100).toFixed(1)}%
+          </span>
+        </div>
       </div>
       <p className="mt-0.5 text-xs text-neutral-500">
         {b.league}
         {fmtKickoff(b.kickoff_utc) ? ` · ${fmtKickoff(b.kickoff_utc)}` : ""}
+        {b.weather ? ` · ${b.weather}` : ""}
       </p>
       <p className="mt-1 text-sm">
         <span className="font-medium">{b.selection}</span>
@@ -79,11 +85,10 @@ function BetCard({ b }: { b: ValueBet }) {
         <span className="font-medium">{b.best_odds}</span> @ {b.book}
       </p>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-neutral-500">
-        <span>Model {pct(b.model_prob)}</span>
-        <span>Fair {pct(b.fair_prob)}</span>
         <span>Edge {pct(b.edge)}</span>
         <span>Stake {b.stake}</span>
       </div>
+      <ModelMarketBar model={b.model_prob} fair={b.fair_prob} />
       {b.explanation && (
         <p className="mt-3 text-sm leading-relaxed text-neutral-700">{b.explanation}</p>
       )}
